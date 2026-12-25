@@ -1,0 +1,42 @@
+<h1>Täglicher Energiebedarf</h1>
+
+<mat-stepper
+  linear
+  labelPosition="bottom"
+  animationDuration="250ms"
+  (selectionChange)="scrollToTop()"
+>
+  <ng-template matStepperIcon="edit">
+    <svg class="step-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+    </svg>
+  </ng-template>
+
+  <mat-step label="Grundumsatz" [completed]="calculation.rmr() !== null">
+    <form novalidate (submit)="submitRmr($event)">
+      <app-intro />
+      <app-rmr-step />
+      <div class="actions">
+        <button mat-flat-button type="submit">Weiter</button>
+      </div>
+    </form>
+  </mat-step>
+
+  <mat-step label="Aktivität" [completed]="calculation.pal() !== null">
+    <form novalidate (submit)="submitPal($event)">
+      <app-pal />
+      <div class="actions">
+        <button mat-button type="button" matStepperPrevious>Zurück</button>
+        <button mat-flat-button type="submit">Ergebnis anzeigen</button>
+      </div>
+    </form>
+  </mat-step>
+
+  <mat-step label="Ergebnis">
+    <app-result />
+    <div class="actions">
+      <button mat-button type="button" matStepperPrevious>Zurück</button>
+      <button mat-stroked-button type="button" (click)="restart()">Neu berechnen</button>
+    </div>
+  </mat-step>
+</mat-stepper>

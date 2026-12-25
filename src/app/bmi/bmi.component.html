@@ -1,1 +1,80 @@
-<p>bmi works!</p>
+<h1>BMI-Rechner</h1>
+<p>
+  Der Body-Mass-Index setzt dein Gewicht ins Verhältnis zu deiner Größe. Das Ergebnis erscheint,
+  sobald beide Werte eingegeben sind.
+</p>
+
+<div class="inputs">
+  <mat-form-field appearance="outline">
+    <mat-label>Größe</mat-label>
+    <input matInput inputmode="decimal" autocomplete="off" [formField]="form.height" />
+    <span matTextSuffix>cm</span>
+    <mat-hint>z. B. 178</mat-hint>
+    <mat-error>{{ form.height().errors()[0]?.message }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Gewicht</mat-label>
+    <input matInput inputmode="decimal" autocomplete="off" [formField]="form.weight" />
+    <span matTextSuffix>kg</span>
+    <mat-hint>z. B. 72,5</mat-hint>
+    <mat-error>{{ form.weight().errors()[0]?.message }}</mat-error>
+  </mat-form-field>
+</div>
+
+<div aria-live="polite">
+  @if (calculation.bmi(); as bmi) {
+    <section class="result-card" aria-label="Dein Ergebnis">
+      <span>Dein BMI</span>
+      <strong class="result-value">{{ bmi | number: '1.1-1' }}</strong>
+      <span class="category">{{ calculation.bmiCategory()?.label }}</span>
+
+      <div class="scale" aria-hidden="true">
+        @for (segment of segments; track $index) {
+          <span [class]="'segment ' + segment.tone" [style.flex-grow]="segment.size"></span>
+        }
+        <span class="marker" [style.left.%]="markerPosition()"></span>
+      </div>
+
+      @if (calculation.normalWeight(); as range) {
+        <span>
+          Normalgewicht bei deiner Größe:
+          <span class="number"
+            >{{ range.min | number: '1.1-1' }} – {{ range.max | number: '1.1-1' }} kg</span
+          >
+        </span>
+      }
+    </section>
+  }
+</div>
+
+@if (calculation.bmi() !== null) {
+  <div class="actions">
+    <button mat-stroked-button type="button" (click)="reset()">Zurücksetzen</button>
+  </div>
+}
+
+<h2>Einordnung für Erwachsene (WHO)</h2>
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Kategorie</th>
+      <th scope="col" class="number">BMI</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (category of categories; track category.label) {
+      @let current = category === calculation.bmiCategory();
+      <tr [class.current]="current" [attr.aria-current]="current ? 'true' : null">
+        <th scope="row">
+          <span [class]="'dot ' + category.tone" aria-hidden="true"></span>{{ category.label }}
+        </th>
+        <td class="number">{{ category.range }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
+<p class="note">
+  Der BMI ist nur ein Richtwert: Er unterscheidet nicht zwischen Muskeln und Fett. Für Kinder,
+  Jugendliche und Schwangere gilt diese Einordnung nicht.
+</p>
