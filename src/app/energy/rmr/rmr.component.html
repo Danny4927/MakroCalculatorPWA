@@ -1,36 +1,60 @@
-<mat-card>
-  <mat-card-title>
-    Ruheumsatz (RMR)
-  </mat-card-title>
-  <mat-card-subtitle>
-    Der Ruheumsatz/Grundumsatz (engl. Resting Metabolic Rate) ist eine Größe zur Charakterisierung des Stoffwechsels.
-    Sie ist die Energiemenge, die der Körper pro Tag bei völliger Ruhe, bei 28 °C und nüchtern (d. h. mit leerem Magen)
-    zur Aufrechterhaltung seiner Funktionen benötigt.
-  </mat-card-subtitle>
+<div class="field" data-field="gender">
+  <span class="field-label" id="gender-label">Geschlecht</span>
+  <mat-radio-group
+    class="inline-options"
+    aria-labelledby="gender-label"
+    aria-describedby="gender-error"
+    [formField]="form.gender"
+  >
+    @for (option of genders; track option.value) {
+      <mat-radio-button [value]="option.value">{{ option.label }}</mat-radio-button>
+    }
+  </mat-radio-group>
+  <div id="gender-error" class="field-error" aria-live="polite">
+    @if (form.gender().touched() && form.gender().invalid()) {
+      {{ form.gender().errors()[0].message }}
+    }
+  </div>
+</div>
 
-  <mat-card-content>
-    <div>
-      <label id="gender-label">Geschlecht </label>
-      <mat-radio-group aria-labelledby="gender-label" class="my-radio-group" [(ngModel)]="gender"
-                       (change)="calculateRMR()">
-        <mat-radio-button class="my-radio-button" value="male">männlich</mat-radio-button>
-        <mat-radio-button class="my-radio-button" value="female">weiblich</mat-radio-button>
-      </mat-radio-group>
-    </div>
-    <div>
-      <label>Altersgruppe </label>
-      <mat-radio-group class="my-radio-group" [(ngModel)]="age" (change)="calculateRMR()">
-        <mat-radio-button class="my-radio-button" value="0">10-18</mat-radio-button>
-        <mat-radio-button class="my-radio-button" value="1">19-30</mat-radio-button>
-        <mat-radio-button class="my-radio-button" value="2">31-60</mat-radio-button>
-        <mat-radio-button class="my-radio-button" value="3">>60</mat-radio-button>
-      </mat-radio-group>
-    </div>
-    <div>
-      <mat-form-field>
-        <input [(ngModel)]="weight" matInput placeholder="Gewicht (kg)" (change)="calculateRMR()" required>
-      </mat-form-field>
-    </div>
-    <div *ngIf="service.rmr" class="mat-h2">RMR: {{service.rmr}} Kcal</div>
-  </mat-card-content>
-</mat-card>
+<div class="field" data-field="ageGroup">
+  <span class="field-label" id="age-label">Alter in Jahren</span>
+  <mat-radio-group
+    class="inline-options"
+    aria-labelledby="age-label"
+    aria-describedby="age-error"
+    [formField]="form.ageGroup"
+  >
+    @for (option of ageGroups; track option.value) {
+      <mat-radio-button [value]="option.value">{{ option.label }}</mat-radio-button>
+    }
+  </mat-radio-group>
+  <div id="age-error" class="field-error" aria-live="polite">
+    @if (form.ageGroup().touched() && form.ageGroup().invalid()) {
+      {{ form.ageGroup().errors()[0].message }}
+    }
+  </div>
+</div>
+
+<mat-form-field class="number-field" appearance="outline" data-field="weight">
+  <mat-label>Gewicht</mat-label>
+  <input matInput inputmode="decimal" autocomplete="off" [formField]="form.weight" />
+  <span matTextSuffix>kg</span>
+  <mat-hint>z. B. 72,5</mat-hint>
+  <mat-error>{{ form.weight().errors()[0]?.message }}</mat-error>
+</mat-form-field>
+
+<div class="live-result" aria-live="polite">
+  @if (calculation.rmr(); as rmr) {
+    Dein Grundumsatz: <strong>{{ rmr | number: '1.0-0' }} kcal</strong> pro Tag
+  }
+</div>
+
+<details>
+  <summary>Was ist der Grundumsatz?</summary>
+  <p>
+    Der Grund- oder Ruheumsatz (engl. Resting Metabolic Rate, RMR) ist die Energiemenge, die dein
+    Körper pro Tag bei völliger Ruhe, bei 28 °C und mit leerem Magen zur Aufrechterhaltung seiner
+    Funktionen benötigt.
+  </p>
+</details>

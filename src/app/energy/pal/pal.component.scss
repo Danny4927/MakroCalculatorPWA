@@ -1,12 +1,19 @@
-.my-radio-group {
+.levels {
   display: flex;
   flex-direction: column;
-  margin: 15px 0;
-}
-.my-radio-button {
-  margin: 5px;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
 }
 
-.mt-1 {
-  margin-top: 1rem;
+.level-label,
+.level-description {
+  display: block;
+}
+
+.level-label {
+  font: var(--mat-sys-body-large);
+}
+
+.level-description {
+  color: var(--mat-sys-on-surface-variant);
 }

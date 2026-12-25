@@ -1,0 +1,13 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--mat-sys-surface);
+}
+
+.content {
+  box-sizing: border-box;
+  max-width: 45rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}

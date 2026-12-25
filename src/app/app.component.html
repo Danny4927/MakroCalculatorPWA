@@ -1,3 +1,21 @@
-<app-landingpage></app-landingpage>
+<header class="header">
+  <mat-toolbar class="toolbar">MakroCalculator</mat-toolbar>
+  <nav mat-tab-nav-bar mat-stretch-tabs aria-label="Rechner auswählen" [tabPanel]="panel">
+    @for (link of links; track link.path) {
+      <a
+        mat-tab-link
+        [routerLink]="link.path"
+        routerLinkActive
+        #active="routerLinkActive"
+        [active]="active.isActive"
+        >{{ link.label }}</a
+      >
+    }
+  </nav>
+</header>
 
-<router-outlet></router-outlet>
+<main class="content">
+  <mat-tab-nav-panel #panel>
+    <router-outlet />
+  </mat-tab-nav-panel>
+</main>
