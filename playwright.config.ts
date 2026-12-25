@@ -22,7 +22,7 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      'ng build --base-href /MakroCalculatorPWA/ --output-path dist/e2e && node e2e/serve.mjs dist/e2e/browser /MakroCalculatorPWA/ 4300',
+      'ng build --base-href /MakroCalculatorPWA/ --output-path dist/e2e && node e2e/serve.js dist/e2e/browser /MakroCalculatorPWA/ 4300',
     url: baseURL,
     reuseExistingServer: false,
   },
