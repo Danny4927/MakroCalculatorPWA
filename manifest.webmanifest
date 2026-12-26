@@ -1,10 +1,10 @@
 {
-  "name": "MacroCalculator",
-  "short_name": "MacroCalculator",
-  "theme_color": "#1976d2",
+  "name": "MakroCalculator",
+  "short_name": "MakroCalculator",
+  "theme_color": "#005cbb",
   "background_color": "#fafafa",
   "display": "standalone",
-  "description": "Eine App zur Unterstützung bei der Ernährung",
+  "description": "Berechne deinen täglichen Energiebedarf, deine Makronährstoffe und deinen BMI.",
   "scope": "/MakroCalculatorPWA/",
   "start_url": "https://danny4927.github.io/MakroCalculatorPWA/",
   "id": "/MakroCalculatorPWA/",
@@ -49,5 +49,6 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "lang": "de"
 }

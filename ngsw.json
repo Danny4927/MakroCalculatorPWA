@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1643480871246,
+  "timestamp": 1798271578872,
   "index": "https://danny4927.github.io/MakroCalculatorPWA/index.html",
   "assetGroups": [
     {
@@ -11,13 +11,14 @@
         "ignoreVary": true
       },
       "urls": [
+        "https://danny4927.github.io/MakroCalculatorPWA/chunk-BsKIHEIV.js",
+        "https://danny4927.github.io/MakroCalculatorPWA/chunk-CzItBFIa.js",
+        "https://danny4927.github.io/MakroCalculatorPWA/chunk-PcxmrRSt.js",
         "https://danny4927.github.io/MakroCalculatorPWA/favicon.ico",
         "https://danny4927.github.io/MakroCalculatorPWA/index.html",
-        "https://danny4927.github.io/MakroCalculatorPWA/main.c4844242c4d170c5.js",
+        "https://danny4927.github.io/MakroCalculatorPWA/main-BW3ZS3HJ.js",
         "https://danny4927.github.io/MakroCalculatorPWA/manifest.webmanifest",
-        "https://danny4927.github.io/MakroCalculatorPWA/polyfills.f9a315b5e9e900ee.js",
-        "https://danny4927.github.io/MakroCalculatorPWA/runtime.4ca31156a3f12c40.js",
-        "https://danny4927.github.io/MakroCalculatorPWA/styles.a50e6aa3f2f68388.css"
+        "https://danny4927.github.io/MakroCalculatorPWA/styles-IQJMM6RC.css"
       ],
       "patterns": []
     },
@@ -40,7 +41,10 @@
         "https://danny4927.github.io/MakroCalculatorPWA/assets/icons/icon-384x384.png",
         "https://danny4927.github.io/MakroCalculatorPWA/assets/icons/icon-512x512.png",
         "https://danny4927.github.io/MakroCalculatorPWA/assets/icons/icon-72x72.png",
-        "https://danny4927.github.io/MakroCalculatorPWA/assets/icons/icon-96x96.png"
+        "https://danny4927.github.io/MakroCalculatorPWA/assets/icons/icon-96x96.png",
+        "https://danny4927.github.io/MakroCalculatorPWA/media/roboto-latin-400-normal-7SPDG2A4.woff2",
+        "https://danny4927.github.io/MakroCalculatorPWA/media/roboto-latin-500-normal-NGYPNEJS.woff2",
+        "https://danny4927.github.io/MakroCalculatorPWA/media/roboto-latin-700-normal-4CV4WY7L.woff2"
       ],
       "patterns": []
     }
@@ -59,13 +63,17 @@
     "https://danny4927.github.io/MakroCalculatorPWA/assets/icons/icon-512x512.png": "926a9f0ec48cc4205aff62d8b963a5f87091db72",
     "https://danny4927.github.io/MakroCalculatorPWA/assets/icons/icon-72x72.png": "96aa8cf462ec719cd9ac7bc7092e3e81836dc4ad",
     "https://danny4927.github.io/MakroCalculatorPWA/assets/icons/icon-96x96.png": "d7ab57250893a0ed9f6e39edb2bf6dbc8572335e",
+    "https://danny4927.github.io/MakroCalculatorPWA/chunk-BsKIHEIV.js": "071c98fae4f9e5f7ce10717e785b5dbb5700e895",
+    "https://danny4927.github.io/MakroCalculatorPWA/chunk-CzItBFIa.js": "ca0409645a3f0ed60756305cfc06a5e2dc7c2176",
+    "https://danny4927.github.io/MakroCalculatorPWA/chunk-PcxmrRSt.js": "1dbf65a4ae2fd454e29e824ab9b7f12841a20d32",
     "https://danny4927.github.io/MakroCalculatorPWA/favicon.ico": "78fd73d158dfcd4a230f7b041f63b2507525a9df",
-    "https://danny4927.github.io/MakroCalculatorPWA/index.html": "bc00ed6403d9ad63872d36ad73afcb7e42611bff",
-    "https://danny4927.github.io/MakroCalculatorPWA/main.c4844242c4d170c5.js": "83b4e1d07dd8af6e9419f809a95fa354a114d2a3",
-    "https://danny4927.github.io/MakroCalculatorPWA/manifest.webmanifest": "b0f535dcdb1b568abcdf4882cb3780a39363bc5e",
-    "https://danny4927.github.io/MakroCalculatorPWA/polyfills.f9a315b5e9e900ee.js": "2181890f10353b81144f33801bffafaede909b93",
-    "https://danny4927.github.io/MakroCalculatorPWA/runtime.4ca31156a3f12c40.js": "263d55b37ed003fd8e0cac1b79a4a5bb8d224cd3",
-    "https://danny4927.github.io/MakroCalculatorPWA/styles.a50e6aa3f2f68388.css": "60eb23bdd46ba1e43cbcc3e19ecb51fbaed26f02"
+    "https://danny4927.github.io/MakroCalculatorPWA/index.html": "b82d544434aee8c97fb4ed75b6bb3a1c5fdc8b79",
+    "https://danny4927.github.io/MakroCalculatorPWA/main-BW3ZS3HJ.js": "4dc797a999b42c95d0ec645dad8c0bff1eb69b69",
+    "https://danny4927.github.io/MakroCalculatorPWA/manifest.webmanifest": "18a48a3cdea193481c4f2072ebe6fcb194e9e970",
+    "https://danny4927.github.io/MakroCalculatorPWA/media/roboto-latin-400-normal-7SPDG2A4.woff2": "4ee1fb12ca1b4ad460fab87c65504d1c97909d11",
+    "https://danny4927.github.io/MakroCalculatorPWA/media/roboto-latin-500-normal-NGYPNEJS.woff2": "7e42f930496908ead0fa2bbdca50e3ada11708e4",
+    "https://danny4927.github.io/MakroCalculatorPWA/media/roboto-latin-700-normal-4CV4WY7L.woff2": "58432abe61bd32362c7276b7b48394e43874c203",
+    "https://danny4927.github.io/MakroCalculatorPWA/styles-IQJMM6RC.css": "5a49a77aa37c4d187b7b473c7443fda591bdebac"
   },
   "navigationUrls": [
     {
