@@ -1,0 +1,90 @@
+<div class="legend" aria-hidden="true">
+  <span><span class="line weight"></span>Gewicht</span>
+  @if (showAverage()) {
+    <span><span class="line average"></span>7-Tage-Durchschnitt</span>
+  }
+</div>
+
+<div
+  class="plot"
+  role="application"
+  tabindex="0"
+  aria-label="Gewichtsverlauf als Diagramm. Mit den Pfeiltasten durch die Einträge gehen."
+  (pointermove)="onPointer($event)"
+  (pointerdown)="onPointer($event)"
+  (pointerleave)="onLeave($event)"
+  (keydown)="onKey($event)"
+  (focus)="onFocus()"
+  (blur)="clear()"
+>
+  <svg [attr.width]="width()" [attr.height]="height" aria-hidden="true">
+    @for (tick of scale().ticks; track tick) {
+      <line
+        class="grid"
+        [attr.x1]="left"
+        [attr.x2]="plotRight()"
+        [attr.y1]="y(tick)"
+        [attr.y2]="y(tick)"
+      />
+      <text class="tick" text-anchor="end" [attr.x]="left - 8" [attr.y]="y(tick) + 4">
+        {{ tick | number: '1.0-1' }}
+      </text>
+    }
+    @for (tick of dateTicks(); track tick.date) {
+      <text class="tick" [attr.text-anchor]="tick.anchor" [attr.x]="tick.x" [attr.y]="height - 6">
+        {{ tick.date | date: dateFormat() }}
+      </text>
+    }
+
+    @if (points().length > 1) {
+      <path [class]="'area ' + (showAverage() ? 'average' : 'weight')" [attr.d]="areaPath()" />
+      <path class="series weight" [class.muted]="showAverage()" [attr.d]="weightPath()" />
+    }
+    @if (showDots()) {
+      @for (point of points(); track point.date) {
+        <circle
+          class="dot weight"
+          [class.small]="showAverage()"
+          [attr.r]="showAverage() ? 3 : 4"
+          [attr.cx]="positions()[$index]"
+          [attr.cy]="y(point.weight)"
+        />
+      }
+    }
+    @if (showAverage() && points().length > 1) {
+      <path class="series average" [attr.d]="averagePath()" />
+    }
+
+    @if (activePoint(); as point) {
+      <line
+        class="crosshair"
+        [attr.x1]="point.x"
+        [attr.x2]="point.x"
+        [attr.y1]="top"
+        [attr.y2]="bottom"
+      />
+      <circle class="dot weight" r="5" [attr.cx]="point.x" [attr.cy]="y(point.weight)" />
+      @if (showAverage()) {
+        <circle class="dot average" r="5" [attr.cx]="point.x" [attr.cy]="y(point.average)" />
+      }
+    }
+  </svg>
+</div>
+
+<div aria-live="polite">
+  @if (activePoint(); as point) {
+    <div class="tooltip" [style.left.px]="tooltipLeft()">
+      <div>{{ point.date | date: 'EE, d. MMM y' }}</div>
+      <div>
+        <span class="line weight"></span
+        ><strong>{{ point.weight | number: '1.1-2' }} kg</strong> Gewicht
+      </div>
+      @if (showAverage()) {
+        <div>
+          <span class="line average"></span
+          ><strong>{{ point.average | number: '1.1-1' }} kg</strong> Durchschnitt
+        </div>
+      }
+    </div>
+  }
+</div>

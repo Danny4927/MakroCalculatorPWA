@@ -56,4 +56,41 @@ describe('CalculationService', () => {
 
     expect(profileService.profile()).toMatchObject({ gender: null, weight: '', height: '180' });
   });
+
+  describe('Ziel', () => {
+    const adult: Partial<Profile> = {
+      gender: 'male',
+      ageGroup: '19-30',
+      weight: '80,3',
+      activityLevel: 5,
+      goal: 'lose',
+    };
+
+    it('senkt die Energie zum Abnehmen', () => {
+      set(adult);
+      expect(service.target()).toBeCloseTo(2756.47, 2);
+      expect(service.macros().reduce((sum, { kcal }) => sum + kcal, 0)).toBeCloseTo(2756.47, 2);
+    });
+
+    it('sperrt Abnehmen für Minderjährige und bei Untergewicht', () => {
+      set({ ...adult, ageGroup: '10-18' });
+      expect(service.loseBlocked()).toBe('minor');
+      expect(service.goal()).toBe('maintain');
+
+      set({ ageGroup: '19-30', height: '215' });
+      expect(service.loseBlocked()).toBe('underweight');
+      expect(service.target()).toBe(service.total());
+
+      set({ height: '180' });
+      expect(service.loseBlocked()).toBeNull();
+      expect(service.goal()).toBe('lose');
+    });
+
+    it('zeigt bei ungültigem Eiweiß keine Makros', () => {
+      set({ ...adult, macroPlan: 'perKg', proteinPerKg: '9' });
+      expect(service.macros()).toEqual([]);
+      set({ proteinPerKg: '2' });
+      expect(service.macros()[2].grams).toBeCloseTo(160.6, 6);
+    });
+  });
 });

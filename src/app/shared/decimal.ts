@@ -30,6 +30,19 @@ export const HEIGHT_RANGE: DecimalRange = {
   example: '178',
 };
 
+export const PROTEIN_RANGE: DecimalRange = {
+  min: 0.8,
+  max: 2.5,
+  label: 'dein Eiweiß',
+  unit: 'g pro kg',
+  example: '1,6',
+};
+
+/** Schreibt eine Zahl so, wie sie in den Feldern eingegeben wird, z. B. „72,5“. */
+export function formatDecimal(value: number): string {
+  return String(Math.round(value * 100) / 100).replace('.', ',');
+}
+
 /** Wie `parseDecimal`, aber `null` außerhalb des plausiblen Bereichs. */
 export function parseInRange(input: string, range: DecimalRange): number | null {
   const value = parseDecimal(input);
@@ -44,7 +57,7 @@ export function decimalError(input: string, range: DecimalRange): string | null 
     return `Bitte gib eine Zahl ein, z. B. ${range.example}.`;
   }
   if (parseInRange(input, range) === null) {
-    return `Bitte gib einen Wert zwischen ${range.min} und ${range.max} ${range.unit} ein.`;
+    return `Bitte gib einen Wert zwischen ${formatDecimal(range.min)} und ${formatDecimal(range.max)} ${range.unit} ein.`;
   }
   return null;
 }

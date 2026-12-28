@@ -4,7 +4,7 @@
   "theme_color": "#005cbb",
   "background_color": "#fafafa",
   "display": "standalone",
-  "description": "Berechne deinen täglichen Energiebedarf, deine Makronährstoffe und deinen BMI.",
+  "description": "Berechne deinen täglichen Energiebedarf, deine Makronährstoffe und deinen BMI und verfolge dein Gewicht.",
   "scope": "/MakroCalculatorPWA/",
   "start_url": "https://danny4927.github.io/MakroCalculatorPWA/",
   "id": "/MakroCalculatorPWA/",

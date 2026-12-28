@@ -15,3 +15,11 @@
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
 }
+
+/* Auf schmalen Geräten passen so alle drei Reiter ohne Blättern nebeneinander. */
+@media (max-width: 25rem) {
+  a.mat-mdc-tab-link {
+    min-width: 0;
+    padding: 0 0.5rem;
+  }
+}
