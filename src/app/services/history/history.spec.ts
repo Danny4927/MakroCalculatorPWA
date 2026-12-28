@@ -107,6 +107,55 @@ describe('CSV', () => {
     expect(parseCsv(text)).toEqual({ entries, skipped: 0 });
   });
 
+  describe('mit einem Export aus Renpho Health', () => {
+    const header =
+      'Messdatum,Gewicht(kg),BMI,Körperfett(%),Fettfreies Körpergewicht(kg),Subkutanes Fett(%),' +
+      'Viszeralfett,Körperwasser(%),Skelettmuskel(%),Muskelmasse(kg),Knochenmasse(kg),Protein(%),' +
+      'Grundumsatz(kcal),Stoffwechselalter,Bemerkungen';
+    const row = (date: string, weight: string) =>
+      `"${date}",${weight},23.9,14.6,64.6,12.6,6.0,61.7,55.2,61.3,3.23,19.5,1764.0,34.0,--`;
+
+    it('liest Datum und Gewicht', () => {
+      const text = [
+        header,
+        row('14. August 2026 07:30:40', '75.6'),
+        row('1. März 2026 07:05:00', '76.0'),
+      ].join('\n');
+      expect(parseCsv(text, '2026-12-31')).toEqual({
+        entries: [entry('2026-03-01', 76), entry('2026-08-14', 75.6)],
+        skipped: 0,
+      });
+    });
+
+    it('nimmt die früheste Messung des Tages, egal in welcher Reihenfolge', () => {
+      const rows = [
+        row('14. August 2026 21:10:00', '77.1'),
+        row('14. August 2026 07:30:40', '75.6'),
+        row('14. August 2026 12:00:00', '76.4'),
+      ];
+      const expected = { entries: [entry('2026-08-14', 75.6)], skipped: 0 };
+      expect(parseCsv([header, ...rows].join('\n'), '2026-12-31')).toEqual(expected);
+      expect(parseCsv([header, ...rows.reverse()].join('\n'), '2026-12-31')).toEqual(expected);
+    });
+
+    it.each(
+      'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'
+        .split(' ')
+        .map((name, index) => [name, `2025-${String(index + 1).padStart(2, '0')}-05`]),
+    )('kennt den Monat %s', (name, date) => {
+      expect(parseCsv(row(`5. ${name} 2025 07:00:00`, '80.0')).entries).toEqual([entry(date, 80)]);
+    });
+
+    it('überspringt ungültige Tage und unbekannte Monate', () => {
+      const text = [
+        header,
+        row('30. Februar 2026 07:00:00', '80.0'),
+        row('3. Foo 2026 07:00:00', '80.0'),
+      ].join('\n');
+      expect(parseCsv(text, '2026-12-31')).toEqual({ entries: [], skipped: 2 });
+    });
+  });
+
   it('überspringt unlesbare, unplausible und zukünftige Zeilen', () => {
     const text = 'Datum;Gewicht\n2026-01-01;80\nabc\n2026-01-02;800\n2026-02-30;80\n2026-01-09;80';
     expect(parseCsv(text, '2026-01-08')).toEqual({ entries: [entries[0]], skipped: 4 });

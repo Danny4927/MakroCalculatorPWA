@@ -111,9 +111,36 @@ export function toCsv(entries: readonly WeightEntry[]): string {
   return ['Datum;Gewicht (kg)', ...rows].join('\r\n') + '\r\n';
 }
 
-const CSV_ROW = /^"?([\d.-]+)"?\s*[;,\t]\s*"?(\d+(?:[.,]\d+)?)"?\s*(?:[;,\t].*)?$/;
+const CSV_ROW = /^(?:"([^"]+)"|([^";,\t]+?))\s*[;,\t]\s*"?(\d+(?:[.,]\d+)?)"?\s*(?:[;,\t].*)?$/;
 
-/** Liest eigene Exporte und Dateien, die Excel mit deutschen Datumsangaben gespeichert hat. */
+/** Die ersten drei Buchstaben genügen und passen auch zu Abkürzungen wie „Aug.“ oder „Sept.“. */
+const MONTHS = 'jan feb mär apr mai jun jul aug sep okt nov dez'.split(' ');
+
+/**
+ * Liest „2026-08-14“, „14.08.2026“ und „14. August 2026“, jeweils auch mit Uhrzeit. Das Datum kann
+ * noch ungültig sein (z. B. 30. Februar), die Uhrzeit ist ohne Angabe leer.
+ */
+function parseTimestamp(input: string): { date: string; time: string } | null {
+  const [, rawDate = '', hour = '', rest = ''] =
+    /^(.+?)(?:[\sT]+(\d{1,2})(:\d{2}(?::\d{2})?))?$/.exec(input.trim()) ?? [];
+  const time = hour && hour.padStart(2, '0') + rest;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+    return { date: rawDate, time };
+  }
+  const [, day = '', month = '', year = ''] =
+    /^(\d{1,2})\.\s*(\d{1,2}(?=\.)|\p{L}{3,})\.?\s*(\d{4})$/u.exec(rawDate.normalize('NFC')) ?? [];
+  const monthNumber = /^\d/.test(month)
+    ? Number(month)
+    : MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1;
+  return monthNumber
+    ? { date: `${year}-${String(monthNumber).padStart(2, '0')}-${day.padStart(2, '0')}`, time }
+    : null;
+}
+
+/**
+ * Liest eigene Exporte, von Excel gespeicherte Dateien und Exporte der App „Renpho Health“.
+ * Bei mehreren Messungen mit Uhrzeit am selben Tag zählt die früheste.
+ */
 export function parseCsv(
   text: string,
   maxDate = today(),
@@ -123,21 +150,22 @@ export function parseCsv(
     .split(/\r\n|\r|\n/)
     .map((line) => line.trim())
     .filter(Boolean);
-  const entries: WeightEntry[] = [];
+  const rows: (WeightEntry & { time: string })[] = [];
   let skipped = 0;
   lines.forEach((line, index) => {
-    const [, rawDate = '', rawWeight = ''] = CSV_ROW.exec(line) ?? [];
-    const german = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(rawDate);
-    const date = german
-      ? `${german[3]}-${german[2].padStart(2, '0')}-${german[1].padStart(2, '0')}`
-      : rawDate;
+    const [, quoted, plain, rawWeight = ''] = CSV_ROW.exec(line) ?? [];
+    const { date, time } = parseTimestamp(quoted ?? plain ?? '') ?? { date: '', time: '' };
     const weight = parseInRange(rawWeight, WEIGHT_RANGE);
     if (isValidDate(date) && date <= maxDate && weight !== null) {
-      entries.push({ date, weight });
+      rows.push({ date, time, weight });
     } else if (index > 0 || /^"?\d/.test(line)) {
       // Die Kopfzeile zählt nicht als übersprungen.
       skipped++;
     }
   });
+  // Beim Zusammenführen gewinnt der letzte Eintrag eines Tages, deshalb die früheste Uhrzeit zuletzt.
+  const entries = rows
+    .sort((a, b) => b.time.localeCompare(a.time))
+    .map(({ date, weight }) => ({ date, weight }));
   return { entries: mergeEntries([], entries), skipped };
 }
