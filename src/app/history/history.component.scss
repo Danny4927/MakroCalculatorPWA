@@ -1,6 +1,6 @@
 .entry {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   align-items: start;
   gap: 0.5rem 1rem;
 
@@ -82,6 +82,12 @@
   p {
     margin-bottom: 0;
   }
+}
+
+.time {
+  color: var(--mat-sys-on-surface-variant);
+  font-weight: normal;
+  white-space: nowrap;
 }
 
 .delete {

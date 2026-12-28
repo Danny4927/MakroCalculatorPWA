@@ -9,7 +9,8 @@ import {
   today,
 } from './history';
 
-const entry = (date: string, weight: number): WeightEntry => ({ date, weight });
+const entry = (date: string, weight: number, time?: string): WeightEntry =>
+  time ? { date, time, weight } : { date, weight };
 
 describe('today', () => {
   it('nutzt das lokale Datum, auch kurz vor und nach Mitternacht', () => {
@@ -28,6 +29,15 @@ describe('isValidDate', () => {
 });
 
 describe('mergeEntries', () => {
+  it('unterscheidet Messungen am selben Tag nach Uhrzeit', () => {
+    const untimed = entry('2026-01-01', 80);
+    const morning = entry('2026-01-01', 79, '07:30');
+    const evening = entry('2026-01-01', 81, '21:00');
+    expect(mergeEntries([evening, untimed], [morning])).toEqual([untimed, morning, evening]);
+    const corrected = entry('2026-01-01', 79.5, '07:30');
+    expect(mergeEntries([morning, evening], [corrected])).toEqual([corrected, evening]);
+  });
+
   it('sortiert und ersetzt gleiche Tage durch den neuen Wert', () => {
     const merged = mergeEntries(
       [entry('2026-01-01', 80), entry('2026-01-03', 79)],
@@ -53,6 +63,15 @@ describe('movingAverage', () => {
     expect(result[6]).toBe(73);
     // Der 1. Januar liegt am 8. nicht mehr im Fenster.
     expect(result[7]).toBe(75);
+  });
+
+  it('gewichtet jeden Tag gleich, egal wie oft gemessen wurde', () => {
+    const entries = [
+      entry('2026-01-01', 70),
+      entry('2026-01-02', 79, '07:00'),
+      entry('2026-01-02', 81, '21:00'),
+    ];
+    expect(averages(entries)).toEqual([70, 75, 75]);
   });
 
   it('zählt Kalendertage, nicht Einträge', () => {
@@ -81,6 +100,19 @@ describe('periodChanges', () => {
     ]);
   });
 
+  it('gewichtet jeden Tag gleich', () => {
+    const [change] = periodChanges(
+      [
+        entry('2026-12-14', 80),
+        entry('2026-12-21', 79, '07:00'),
+        entry('2026-12-21', 81, '21:00'),
+        entry('2026-12-22', 78),
+      ],
+      'week',
+    );
+    expect(change).toMatchObject({ mean: 79, change: -1 });
+  });
+
   it('überspringt Monate ohne Einträge', () => {
     const [change] = periodChanges([entry('2025-12-31', 80), entry('2026-02-01', 78)], 'month');
     expect(change).toMatchObject({
@@ -97,6 +129,13 @@ describe('CSV', () => {
   it('liest den eigenen Export verlustfrei', () => {
     expect(toCsv(entries)).toBe('Datum;Gewicht (kg)\r\n2026-01-01;80\r\n2026-01-02;79,5\r\n');
     expect(parseCsv('\uFEFF' + toCsv(entries))).toEqual({ entries, skipped: 0 });
+  });
+
+  it('erhält Uhrzeiten beim Export und in Excel-Dateien', () => {
+    const timed = [entry('2026-01-01', 80, '07:30'), entry('2026-01-01', 81.5, '21:00')];
+    expect(toCsv(timed)).toContain('2026-01-01 07:30;80\r\n2026-01-01 21:00;81,5');
+    expect(parseCsv(toCsv(timed))).toEqual({ entries: timed, skipped: 0 });
+    expect(parseCsv('01.01.2026 07:30;80\n01.01.2026 21:00;81,5').entries).toEqual(timed);
   });
 
   it.each([
@@ -122,20 +161,19 @@ describe('CSV', () => {
         row('1. März 2026 07:05:00', '76.0'),
       ].join('\n');
       expect(parseCsv(text, '2026-12-31')).toEqual({
-        entries: [entry('2026-03-01', 76), entry('2026-08-14', 75.6)],
+        entries: [entry('2026-03-01', 76, '07:05'), entry('2026-08-14', 75.6, '07:30')],
         skipped: 0,
       });
     });
 
-    it('nimmt die früheste Messung des Tages, egal in welcher Reihenfolge', () => {
-      const rows = [
+    it('behält alle Messungen eines Tages in zeitlicher Reihenfolge', () => {
+      const text = [
+        header,
         row('14. August 2026 21:10:00', '77.1'),
         row('14. August 2026 07:30:40', '75.6'),
-        row('14. August 2026 12:00:00', '76.4'),
-      ];
-      const expected = { entries: [entry('2026-08-14', 75.6)], skipped: 0 };
-      expect(parseCsv([header, ...rows].join('\n'), '2026-12-31')).toEqual(expected);
-      expect(parseCsv([header, ...rows.reverse()].join('\n'), '2026-12-31')).toEqual(expected);
+      ].join('\n');
+      const entries = [entry('2026-08-14', 75.6, '07:30'), entry('2026-08-14', 77.1, '21:10')];
+      expect(parseCsv(text, '2026-12-31')).toEqual({ entries, skipped: 0 });
     });
 
     it.each(
@@ -143,16 +181,19 @@ describe('CSV', () => {
         .split(' ')
         .map((name, index) => [name, `2025-${String(index + 1).padStart(2, '0')}-05`]),
     )('kennt den Monat %s', (name, date) => {
-      expect(parseCsv(row(`5. ${name} 2025 07:00:00`, '80.0')).entries).toEqual([entry(date, 80)]);
+      expect(parseCsv(row(`5. ${name} 2025 07:00:00`, '80.0')).entries).toEqual([
+        entry(date, 80, '07:00'),
+      ]);
     });
 
-    it('überspringt ungültige Tage und unbekannte Monate', () => {
+    it('überspringt ungültige Tage, Uhrzeiten und unbekannte Monate', () => {
       const text = [
         header,
         row('30. Februar 2026 07:00:00', '80.0'),
         row('3. Foo 2026 07:00:00', '80.0'),
+        row('3. Mai 2026 25:00:00', '80.0'),
       ].join('\n');
-      expect(parseCsv(text, '2026-12-31')).toEqual({ entries: [], skipped: 2 });
+      expect(parseCsv(text, '2026-12-31')).toEqual({ entries: [], skipped: 3 });
     });
   });
 

@@ -218,6 +218,44 @@ test.describe('Gewichtsverlauf', () => {
     await expect(page.getByRole('row', { name: /81,0 kg/ })).toBeVisible();
   });
 
+  test('speichert mehrere Messungen am selben Tag', async ({ page }) => {
+    await page.goto('verlauf');
+    const chart = page.getByRole('application', { name: /Gewichtsverlauf/ });
+    for (const [time, kg] of [
+      ['07:30', '80'],
+      ['21:00', '81,5'],
+    ]) {
+      await page.getByLabel('Uhrzeit').fill(time);
+      await weight(page).fill(kg);
+      await button(page, 'Speichern').click();
+      await expect(page.getByRole('row', { name: new RegExp(time) })).toBeVisible();
+    }
+    await chart.focus();
+    await expect(page.locator('.tooltip')).toContainText('21:00');
+    await page.keyboard.press('Home');
+    await expect(page.locator('.tooltip')).toContainText('07:30');
+
+    await page.getByRole('button', { name: /21:00 Uhr, löschen$/ }).click();
+    await expect(page.getByRole('row', { name: /81,5 kg/ })).toHaveCount(0);
+    await expect(page.getByRole('row', { name: /07:30.*80,0 kg/ })).toBeVisible();
+  });
+
+  test('importiert einen Export aus Renpho Health', async ({ page }) => {
+    await page.goto('verlauf');
+    const csv = [
+      'Messdatum,Gewicht(kg),BMI,Bemerkungen',
+      '"14. August 2026 21:10:00",76.4,24.1,--',
+      '"14. August 2026 07:30:40",75.6,23.9,--',
+      '"13. August 2026 07:15:10",75.9,24.0,--',
+    ].join('\n');
+    await page
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'renpho.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await expect(page.getByText('3 Einträge importiert.')).toBeVisible();
+    await page.getByRole('radio', { name: 'Alle' }).click();
+    await expect(page.getByRole('row', { name: /Aug/ })).toHaveCount(3);
+  });
+
   test('exportiert und importiert den Verlauf', async ({ page }) => {
     await seedHistory(page, [80, 81.5]);
     await page.goto('verlauf');

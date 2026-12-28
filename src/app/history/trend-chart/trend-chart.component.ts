@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
-import { TrendPoint, fromDay } from '../../services/history/history';
+import { TrendPoint, entryKey, fromDay } from '../../services/history/history';
 import { ChartBase, niceScale } from '../chart';
 
 /** Gewicht über die Zeit, wahlweise mit gleitendem Durchschnitt. */
@@ -14,6 +14,7 @@ export class TrendChartComponent extends ChartBase {
   readonly points = input.required<readonly TrendPoint[]>();
   readonly showAverage = input(true);
 
+  protected readonly entryKey = entryKey;
   protected readonly top = 12;
   protected readonly bottom = 232;
   protected readonly height = 260;
@@ -27,11 +28,13 @@ export class TrendChartComponent extends ChartBase {
 
   protected readonly positions = computed(() => {
     const points = this.points();
-    const first = points[0]?.day ?? 0;
-    const span = (points.at(-1)?.day ?? 0) - first;
+    const first = points[0]?.position ?? 0;
+    const span = (points.at(-1)?.position ?? 0) - first;
     const plot = this.plotRight() - this.left;
     // Ein einzelner Punkt steht in der Mitte.
-    return points.map(({ day }) => this.left + (span ? (day - first) / span : 0.5) * plot);
+    return points.map(
+      ({ position }) => this.left + (span ? (position - first) / span : 0.5) * plot,
+    );
   });
 
   protected readonly activePoint = computed(() => {
@@ -59,17 +62,21 @@ export class TrendChartComponent extends ChartBase {
 
   protected readonly dateTicks = computed(() => {
     const points = this.points();
-    const first = points[0].day;
-    const span = points[points.length - 1].day - first;
-    if (span === 0) {
-      return [{ date: points[0].date, x: this.positions()[0], anchor: 'middle' }];
+    const first = points[0];
+    const last = points[points.length - 1];
+    const plot = this.plotRight() - this.left;
+    if (first.day === last.day) {
+      return [{ date: first.date, x: this.left + plot / 2, anchor: 'middle' }];
     }
-    const steps = Math.min(span, this.width() < 480 ? 2 : 4);
+    // Höchstens ein Schritt pro Tag, sonst stünde ein Datum doppelt da.
+    const steps = Math.min(last.day - first.day, this.width() < 480 ? 2 : 4);
     return Array.from({ length: steps + 1 }, (_, index) => {
-      const offset = Math.round((span * index) / steps);
+      const share = index / steps;
+      const position = first.position + share * (last.position - first.position);
       return {
-        date: fromDay(first + offset),
-        x: this.left + (offset / span) * (this.plotRight() - this.left),
+        // Der Zuschlag gleicht Rundungsfehler kurz vor Mitternacht aus.
+        date: fromDay(Math.floor(position + 1e-6)),
+        x: this.left + share * plot,
         anchor: index === 0 ? 'start' : index === steps ? 'end' : 'middle',
       };
     });

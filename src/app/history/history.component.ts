@@ -9,6 +9,8 @@ import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   WeightEntry,
+  currentTime,
+  entryKey,
   fromDay,
   isValidDate,
   parseCsv,
@@ -51,8 +53,11 @@ export class HistoryComponent {
   private readonly document = inject(DOCUMENT);
 
   private readonly currentDay = signal(today());
+  protected readonly entryKey = entryKey;
 
-  private readonly draft = signal({ date: today(), weight: '' });
+  /** Zuletzt vorgeschlagener Zeitpunkt für einen neuen Eintrag */
+  private suggested = { date: today(), time: currentTime() };
+  private readonly draft = signal({ ...this.suggested, weight: '' });
   protected readonly form = form(this.draft, (path) => {
     validate(path.date, ({ value }) => {
       if (!isValidDate(value())) {
@@ -66,7 +71,7 @@ export class HistoryComponent {
   });
   /** Eintrag, den das Speichern überschreiben würde */
   protected readonly existing = computed(() =>
-    this.history.entries().find(({ date }) => date === this.draft().date),
+    this.history.entries().find((entry) => entryKey(entry) === entryKey(this.draft())),
   );
 
   /** Zeitraum in Tagen, 0 steht für alles */
@@ -124,12 +129,14 @@ export class HistoryComponent {
   );
 
   constructor() {
-    // Eine installierte App bleibt oft tagelang offen. Das Datum soll dann trotzdem stimmen.
+    // Eine installierte App bleibt oft tagelang offen. Der Zeitpunkt soll dann trotzdem stimmen,
+    // eine selbst gewählte Angabe bleibt aber stehen.
     const refresh = () => {
-      const previous = this.currentDay();
       this.currentDay.set(today());
-      if (this.draft().date === previous) {
-        this.draft.update((draft) => ({ ...draft, date: this.currentDay() }));
+      const { date, time } = this.draft();
+      if (date === this.suggested.date && time === this.suggested.time) {
+        this.suggested = { date: today(), time: currentTime() };
+        this.draft.update((draft) => ({ ...draft, ...this.suggested }));
       }
     };
     this.document.addEventListener('visibilitychange', refresh);
@@ -141,19 +148,20 @@ export class HistoryComponent {
   protected save(event: Event): void {
     event.preventDefault();
     this.form().markAsTouched();
-    const { date, weight } = this.draft();
+    const { date, time, weight } = this.draft();
     const kg = parseDecimal(weight);
     if (this.form().invalid() || kg === null) {
       return;
     }
-    this.history.add({ date, weight: kg });
-    this.draft.set({ date: this.currentDay(), weight: '' });
+    this.history.add({ date, ...(time && { time }), weight: kg });
+    this.suggested = { date: today(), time: currentTime() };
+    this.draft.set({ ...this.suggested, weight: '' });
     this.form().reset();
     this.snackBar.open('Gewicht gespeichert.', undefined, { duration: 3000 });
   }
 
-  protected remove(date: string): void {
-    this.withUndo('Eintrag gelöscht.', () => this.history.remove(date));
+  protected remove(entry: WeightEntry): void {
+    this.withUndo('Eintrag gelöscht.', () => this.history.remove(entry));
   }
 
   protected download(): void {
