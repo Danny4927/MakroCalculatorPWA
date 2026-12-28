@@ -3,6 +3,11 @@
 html {
   color-scheme: light dark;
 
+  /* Farben der Diagramme, auf Farbfehlsichtigkeit geprüft. Text trägt sie nie. */
+  --chart-1: light-dark(#257de0, #338ced);
+  --chart-2: light-dark(#f47230, #e76624);
+  --chart-3: light-dark(#00b894, #00a888);
+
   @include mat.theme(
     (
       color: mat.$azure-palette,
@@ -84,6 +89,13 @@ details p {
 .live-result {
   min-height: 1.5rem;
   margin: 1rem 0 0.5rem;
+}
+
+/* Drei Ziele nebeneinander brauchen auf schmalen Geräten kleinere Abstände. */
+@media (max-width: 25rem) {
+  .goals.mat-button-toggle-group-appearance-standard .mat-button-toggle-label-content {
+    padding: 0 0.375rem;
+  }
 }
 
 /* Ergebnisse */

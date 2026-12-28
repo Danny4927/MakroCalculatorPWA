@@ -1,0 +1,183 @@
+<h1>Gewichtsverlauf</h1>
+
+<form class="entry" novalidate (submit)="save($event)">
+  <mat-form-field appearance="outline">
+    <mat-label>Datum</mat-label>
+    <input matInput type="date" [formField]="form.date" />
+    <mat-error>{{ form.date().errors()[0]?.message }}</mat-error>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Gewicht</mat-label>
+    <input matInput inputmode="decimal" autocomplete="off" [formField]="form.weight" />
+    <span matTextSuffix>kg</span>
+    @if (existing(); as entry) {
+      <mat-hint>ersetzt {{ entry.weight | number: '1.1-2' }} kg</mat-hint>
+    } @else {
+      <mat-hint>z. B. 72,5</mat-hint>
+    }
+    <mat-error>{{ form.weight().errors()[0]?.message }}</mat-error>
+  </mat-form-field>
+  <button mat-flat-button type="submit">Speichern</button>
+</form>
+
+@if (storage.writeFailed()) {
+  <p class="field-error" role="alert">
+    Dein Browser konnte die Daten nicht speichern. Exportiere sie, bevor du die App schließt.
+  </p>
+}
+
+@if (history.entries().length === 0) {
+  <section class="empty">
+    <svg viewBox="0 0 120 48" aria-hidden="true">
+      <path d="M4 12 24 18 44 14 64 28 84 26 116 38" />
+    </svg>
+    <p>
+      Trage dein Gewicht ein, am besten morgens und mehrmals pro Woche. Hier siehst du dann deinen
+      Trend. Der neueste Eintrag gilt automatisch auch für Energiebedarf und BMI.
+    </p>
+  </section>
+} @else {
+  <div class="filters">
+    <mat-button-toggle-group
+      aria-label="Zeitraum"
+      hideSingleSelectionIndicator
+      [value]="range()"
+      (change)="range.set($event.value)"
+    >
+      @for (option of ranges; track option.days) {
+        <mat-button-toggle [value]="option.days">{{ option.label }}</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+    <mat-slide-toggle [checked]="showAverage()" (change)="showAverage.set($event.checked)"
+      >7-Tage-Durchschnitt</mat-slide-toggle
+    >
+  </div>
+
+  @if (summary(); as summary) {
+    <dl class="tiles">
+      <div>
+        <dt>{{ showAverage() ? 'Aktuell (Durchschnitt)' : 'Aktuell' }}</dt>
+        <dd>{{ summary.current | number: '1.1-1' }} kg</dd>
+        <dd class="note">Stand {{ summary.latest.date | date: 'd. MMM y' }}</dd>
+      </div>
+      <div>
+        <dt>Veränderung</dt>
+        @if (summary.change !== null) {
+          <dd>{{ summary.change > 0 ? '+' : '' }}{{ summary.change | number: '1.1-1' }} kg</dd>
+        } @else {
+          <dd>–</dd>
+        }
+        <dd class="note">seit {{ points()[0].date | date: 'd. MMM y' }}</dd>
+      </div>
+      <div>
+        <dt>Spanne</dt>
+        <dd>{{ summary.min | number: '1.1-1' }} – {{ summary.max | number: '1.1-1' }}</dd>
+        <dd class="note">kg, einzelne Messungen</dd>
+      </div>
+    </dl>
+
+    <section class="chart" aria-labelledby="trend-title">
+      <h2 id="trend-title">Verlauf in kg</h2>
+      <app-trend-chart [points]="points()" [showAverage]="showAverage()" />
+    </section>
+
+    @if (changes().length) {
+      <section class="chart" aria-labelledby="change-title">
+        <h2 id="change-title">Veränderung pro {{ unit() === 'week' ? 'Woche' : 'Monat' }} in kg</h2>
+        <app-change-chart [changes]="changes()" [unit]="unit()" />
+        <details>
+          <summary>Als Tabelle anzeigen</summary>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{{ unit() === 'week' ? 'Woche ab' : 'Monat' }}</th>
+                <th scope="col" class="number">Mittel</th>
+                <th scope="col" class="number">Veränderung</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (period of changes().toReversed(); track period.start) {
+                <tr>
+                  <th scope="row">
+                    {{ period.start | date: (unit() === 'week' ? 'd. MMM y' : 'MMMM y') }}
+                  </th>
+                  <td class="number">{{ period.mean | number: '1.1-1' }} kg</td>
+                  <td class="number">
+                    {{ period.change > 0 ? '+' : '' }}{{ period.change | number: '1.1-1' }} kg
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      </section>
+    }
+
+    <h2>Einträge</h2>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Datum</th>
+          <th scope="col" class="number">Gewicht</th>
+          <th scope="col" class="number">7-Tage-Ø</th>
+          <th scope="col">Löschen</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (point of rows(); track point.date) {
+          <tr>
+            <th scope="row">{{ point.date | date: 'd. MMM y' }}</th>
+            <td class="number">{{ point.weight | number: '1.1-2' }} kg</td>
+            <td class="number">{{ point.average | number: '1.1-1' }} kg</td>
+            <td class="delete">
+              <button
+                mat-icon-button
+                type="button"
+                [attr.aria-label]="'Eintrag vom ' + (point.date | date: 'd. MMMM y') + ' löschen'"
+                (click)="remove(point.date)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM8 9h8v10H8zm7.5-5-1-1h-5l-1 1H5v2h14V4z"
+                  />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (points().length > rows().length) {
+      <button mat-button type="button" (click)="showAll.set(true)">
+        Alle {{ points().length }} Einträge anzeigen
+      </button>
+    }
+  } @else {
+    <p class="empty">In diesem Zeitraum gibt es keine Einträge.</p>
+  }
+}
+
+<h2>Sicherung</h2>
+<p class="note">
+  Dein Verlauf liegt nur in diesem Browser. Exportiere ihn ab und zu, damit er nicht verloren geht,
+  wenn Browserdaten gelöscht werden oder du das Gerät wechselst.
+</p>
+<div class="backup">
+  <button
+    mat-stroked-button
+    type="button"
+    [disabled]="history.entries().length === 0"
+    (click)="download()"
+  >
+    Als CSV exportieren
+  </button>
+  <button mat-stroked-button type="button" (click)="file.click()">CSV importieren</button>
+  <input
+    #file
+    hidden
+    type="file"
+    accept=".csv,text/csv,text/plain"
+    aria-label="CSV-Datei auswählen"
+    (change)="upload($event)"
+  />
+</div>

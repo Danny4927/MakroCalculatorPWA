@@ -2,12 +2,15 @@ import {
   ActivityLevel,
   AgeGroup,
   Gender,
+  MACRO_SPLITS,
   activityFactor,
+  applyGoal,
   calculateBmi,
   calculateRmr,
   classifyBmi,
   distributeMacros,
   normalWeightRange,
+  splitByProtein,
 } from './calculation';
 
 describe('calculateRmr', () => {
@@ -84,5 +87,33 @@ describe('BMI', () => {
       expect(classifyBmi(calculateBmi(min, height)).label).toBe('Normalgewicht');
       expect(classifyBmi(calculateBmi(max, height)).label).toBe('Normalgewicht');
     }
+  });
+});
+
+describe('applyGoal', () => {
+  it('zieht 15 % ab oder schlägt 10 % auf', () => {
+    expect(applyGoal(2000, 'lose')).toBe(1700);
+    expect(applyGoal(2000, 'maintain')).toBe(2000);
+    expect(applyGoal(2000, 'gain')).toBe(2200);
+  });
+});
+
+describe('Makro-Verteilung', () => {
+  it.each(Object.entries(MACRO_SPLITS))('%s ergibt 100 %%', (_, { carbs, fat, protein }) => {
+    expect(carbs + fat + protein).toBe(100);
+  });
+
+  it('richtet Eiweiß nach dem Körpergewicht aus', () => {
+    const { split, capped } = splitByProtein(2000, 75, 2);
+    expect(split).toEqual({ carbs: 40, fat: 30, protein: 30 });
+    expect(capped).toBe(false);
+    expect(distributeMacros(2000, split)[2].grams).toBe(150);
+  });
+
+  it('begrenzt Eiweiß auf 40 % der Energie', () => {
+    expect(splitByProtein(2000, 150, 2.5)).toEqual({
+      split: { carbs: 30, fat: 30, protein: 40 },
+      capped: true,
+    });
   });
 });

@@ -12,5 +12,10 @@ export const routes: Routes = [
     title: 'BMI-Rechner – MakroCalculator',
     loadComponent: () => import('./bmi/bmi.component').then((m) => m.BmiComponent),
   },
+  {
+    path: 'verlauf',
+    title: 'Gewichtsverlauf – MakroCalculator',
+    loadComponent: () => import('./history/history.component').then((m) => m.HistoryComponent),
+  },
   { path: '**', redirectTo: 'energiebedarf' },
 ];

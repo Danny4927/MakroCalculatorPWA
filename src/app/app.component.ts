@@ -14,6 +14,7 @@ export class AppComponent {
   protected readonly links = [
     { path: '/energiebedarf', label: 'Energiebedarf' },
     { path: '/bmi', label: 'BMI-Rechner' },
+    { path: '/verlauf', label: 'Verlauf' },
   ];
 
   constructor() {

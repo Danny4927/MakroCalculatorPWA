@@ -1,0 +1,64 @@
+<div
+  class="plot"
+  role="application"
+  tabindex="0"
+  aria-label="Gewichtsveränderung als Diagramm. Mit den Pfeiltasten durch die Zeiträume gehen."
+  (pointermove)="onPointer($event)"
+  (pointerdown)="onPointer($event)"
+  (pointerleave)="onLeave($event)"
+  (keydown)="onKey($event)"
+  (focus)="onFocus()"
+  (blur)="clear()"
+>
+  <svg [attr.width]="width()" [attr.height]="height" aria-hidden="true">
+    @for (tick of scale().ticks; track tick) {
+      <line
+        class="grid"
+        [attr.x1]="left"
+        [attr.x2]="plotRight()"
+        [attr.y1]="y(tick)"
+        [attr.y2]="y(tick)"
+      />
+      <text class="tick" text-anchor="end" [attr.x]="left - 8" [attr.y]="y(tick) + 4">
+        {{ tick > 0 ? '+' : '' }}{{ tick | number: '1.0-2' }}
+      </text>
+    }
+    @for (bar of bars(); track bar.start) {
+      <path
+        class="bar change"
+        [class.dimmed]="active() !== null && active() !== $index"
+        [attr.d]="bar.path"
+      />
+    }
+    <line
+      class="baseline"
+      [attr.x1]="left"
+      [attr.x2]="plotRight()"
+      [attr.y1]="y(0)"
+      [attr.y2]="y(0)"
+    />
+    @for (label of labels(); track label.start) {
+      <text class="tick" text-anchor="middle" [attr.x]="label.x" [attr.y]="height - 6">
+        {{ label.start | date: (unit() === 'week' ? 'd. MMM' : 'MMM yy') }}
+      </text>
+    }
+  </svg>
+</div>
+
+<div aria-live="polite">
+  @if (activeChange(); as period) {
+    <div class="tooltip" [style.left.px]="tooltipLeft()">
+      <div>
+        @if (unit() === 'week') {
+          Woche ab {{ period.start | date: 'd. MMM y' }}
+        } @else {
+          {{ period.start | date: 'MMMM y' }}
+        }
+      </div>
+      <div>
+        <strong>{{ period.change > 0 ? '+' : '' }}{{ period.change | number: '1.1-1' }} kg</strong>
+      </div>
+      <div>im Mittel {{ period.mean | number: '1.1-1' }} kg</div>
+    </div>
+  }
+</div>

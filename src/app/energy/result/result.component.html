@@ -1,7 +1,39 @@
-@if (calculation.total(); as total) {
+@if (calculation.target(); as target) {
+  <mat-button-toggle-group
+    class="goals"
+    aria-label="Dein Ziel"
+    hideSingleSelectionIndicator
+    [value]="calculation.goal()"
+    (change)="setGoal($event.value)"
+  >
+    @for (option of goals; track option.value) {
+      <mat-button-toggle
+        [value]="option.value"
+        [disabled]="option.value === 'lose' && calculation.loseBlocked() !== null"
+        >{{ option.label }}</mat-button-toggle
+      >
+    }
+  </mat-button-toggle-group>
+  @if (calculation.loseBlocked() === 'minor') {
+    <p class="note">
+      Kinder und Jugendliche sollten nur mit ärztlicher Begleitung abnehmen. Das Ziel ist deshalb
+      gesperrt.
+    </p>
+  } @else if (calculation.loseBlocked() === 'underweight') {
+    <p class="note">Dein BMI liegt im Untergewicht. „Abnehmen“ ist deshalb gesperrt.</p>
+  } @else if (calculation.goal() === 'lose' && calculation.bmi() === null) {
+    <p class="note">
+      Gib im <a routerLink="/bmi">BMI-Rechner</a> deine Größe an, um zu prüfen, ob Abnehmen für dich
+      sinnvoll ist.
+    </p>
+  }
+
   <section class="result-card" aria-label="Täglicher Energiebedarf">
-    <span>Dein täglicher Energiebedarf</span>
-    <strong class="result-value">{{ total | number: '1.0-0' }} kcal</strong>
+    <span>{{ heading() }}</span>
+    <strong class="result-value">{{ target | number: '1.0-0' }} kcal</strong>
+    @if (adjustment(); as adjustment) {
+      <span>Energiebedarf {{ calculation.total() | number: '1.0-0' }} kcal {{ adjustment }}</span>
+    }
     <span>
       Grundumsatz {{ calculation.rmr() | number: '1.0-0' }} kcal × Aktivitätsfaktor
       {{ calculation.pal() | number: '1.1-1' }}
@@ -9,28 +41,63 @@
   </section>
 
   <h2>Makronährstoffe pro Tag</h2>
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Nährstoff</th>
-        <th scope="col" class="number">Menge</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (macro of calculation.macros(); track macro.name) {
-        <tr>
-          <th scope="row">
-            {{ macro.name }}
-            <div class="note">{{ macro.percent }} % · {{ macro.kcal | number: '1.0-0' }} kcal</div>
-          </th>
-          <td class="number">
-            <strong>{{ macro.grams | number: '1.0-0' }} g</strong>
-          </td>
-        </tr>
+  <div class="plan">
+    <mat-form-field appearance="outline">
+      <mat-label>Verteilung</mat-label>
+      <mat-select [formField]="form.macroPlan">
+        @for (plan of plans; track plan.value) {
+          <mat-option [value]="plan.value">{{ plan.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (form.macroPlan().value() === 'perKg') {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Eiweiß pro kg</mat-label>
+        <input matInput inputmode="decimal" autocomplete="off" [formField]="form.proteinPerKg" />
+        <span matTextSuffix>g</span>
+        <mat-hint>Viel Sport: 1,6 bis 2,2 g</mat-hint>
+        <mat-error>{{ proteinError() }}</mat-error>
+      </mat-form-field>
+    }
+  </div>
+
+  @if (calculation.macros().length) {
+    <div class="split" aria-hidden="true">
+      @for (macro of calculation.macros(); track macro.key) {
+        <span [class]="'part ' + macro.key" [style.flex-grow]="macro.percent"
+          >{{ macro.percent | number: '1.0-0' }} %</span
+        >
       }
-    </tbody>
-  </table>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Nährstoff</th>
+          <th scope="col" class="number">Menge</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (macro of calculation.macros(); track macro.key) {
+          <tr>
+            <th scope="row">
+              <span [class]="'key ' + macro.key" aria-hidden="true"></span>{{ macro.name }}
+              <div class="note">
+                {{ macro.percent | number: '1.0-0' }} % · {{ macro.kcal | number: '1.0-0' }} kcal
+              </div>
+            </th>
+            <td class="number">
+              <strong>{{ macro.grams | number: '1.0-0' }} g</strong>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  @if (calculation.proteinCapped()) {
+    <p class="note">Eiweiß ist auf {{ maxProtein }} % deiner Energie begrenzt.</p>
+  }
   <p class="note">
-    Richtwerte für eine ausgewogene Mischkost. Dein tatsächlicher Bedarf kann abweichen.
+    Richtwerte für gesunde Menschen. Dein tatsächlicher Bedarf kann abweichen, zum Beispiel in
+    Schwangerschaft und Stillzeit.
   </p>
 }

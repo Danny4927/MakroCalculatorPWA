@@ -23,6 +23,7 @@ describe('AppComponent', () => {
   it.each([
     ['/', '/energiebedarf', 'Täglicher Energiebedarf', 'Energiebedarf – MakroCalculator'],
     ['/bmi', '/bmi', 'BMI-Rechner', 'BMI-Rechner – MakroCalculator'],
+    ['/verlauf', '/verlauf', 'Gewichtsverlauf', 'Gewichtsverlauf – MakroCalculator'],
     ['/gibt-es-nicht', '/energiebedarf', 'Täglicher Energiebedarf', undefined],
   ])('öffnet unter %s die Seite %s', async (url, target, heading, title) => {
     const element = await open(url);

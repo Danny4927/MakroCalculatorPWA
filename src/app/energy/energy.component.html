@@ -2,6 +2,7 @@
 
 <mat-stepper
   linear
+  [selectedIndex]="initialStep"
   labelPosition="bottom"
   animationDuration="250ms"
   (selectionChange)="scrollToTop()"

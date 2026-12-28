@@ -1,0 +1,58 @@
+.goals {
+  display: flex;
+  margin-top: 0.5rem;
+
+  > * {
+    flex: 1;
+  }
+}
+
+.plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0 1rem;
+  margin-top: 1rem;
+}
+
+.split {
+  display: flex;
+  gap: 2px;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.part {
+  box-sizing: border-box;
+  flex-basis: 0;
+  min-width: 0;
+  height: 1.75rem;
+  padding-left: 0.5rem;
+  border-radius: 0.25rem;
+  color: #000;
+  font: var(--mat-sys-label-large);
+  line-height: 1.75rem;
+  white-space: nowrap;
+}
+
+.key {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.5rem;
+  border-radius: 0.1875rem;
+}
+
+.carbs {
+  background: var(--chart-1);
+}
+
+.fat {
+  background: var(--chart-2);
+}
+
+.protein {
+  background: var(--chart-3);
+}
+
+a {
+  color: var(--mat-sys-primary);
+}

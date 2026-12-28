@@ -2,12 +2,14 @@
 
 # MakroCalculator
 
-Berechnet täglichen Energiebedarf, Makronährstoffe und BMI. Installierbar, offline nutzbar, ohne
-Datenübertragung: Alle Eingaben bleiben im Browser.
+Berechnet täglichen Energiebedarf, Makronährstoffe und BMI und zeigt den Gewichtsverlauf.
+Installierbar, offline nutzbar, ohne Datenübertragung: Alle Eingaben bleiben im Browser.
 
 Live: https://danny4927.github.io/MakroCalculatorPWA/
 
 ![Startseite, Ergebnis und BMI-Rechner](docs/uebersicht.png)
+
+![Gewichtsverlauf hell und dunkel](docs/verlauf.png)
 
 ## Technik
 
@@ -18,15 +20,23 @@ Angular Material 3 (hell und dunkel). Unit-Tests mit Vitest, End-to-End-Tests mi
 | ------------------------------ | ------------------------------------------------------------- |
 | `src/app/energy`               | Energiebedarf in drei Schritten                               |
 | `src/app/bmi`                  | BMI-Rechner                                                   |
+| `src/app/history`              | Gewichtsverlauf mit Diagrammen (reines SVG)                   |
 | `src/app/services/calculation` | Formeln (`calculation.ts`) und daraus abgeleitete Signals     |
 | `src/app/services/profile`     | Eingaben, die sich beide Rechner teilen                       |
+| `src/app/services/history`     | Einträge, gleitender Durchschnitt, CSV                        |
+| `src/app/services/storage`     | Speichern im `localStorage`                                   |
 | `e2e`                          | Tests gegen den Produktionsbuild unter `/MakroCalculatorPWA/` |
 
 ## Berechnung
 
 - **Grundumsatz:** `Faktor × Gewicht + Konstante`, je nach Geschlecht und Altersgruppe
 - **Energiebedarf:** Grundumsatz × Aktivitätsfaktor (PAL)
-- **Makronährstoffe:** 50 % Kohlenhydrate, 30 % Fett, 20 % Eiweiß
+- **Ziel:** Abnehmen −15 %, Halten, Zunehmen +10 %. Abnehmen ist für 10- bis 18-Jährige und bei
+  Untergewicht gesperrt.
+- **Makronährstoffe** (Kohlenhydrate/Fett/Eiweiß): ausgewogen 50/30/20, eiweißreich 40/30/30, Low
+  Carb 25/45/30 oder Eiweiß in g pro kg Körpergewicht (höchstens 40 % der Energie, 30 % Fett)
+- **7-Tage-Durchschnitt:** Mittel aller Einträge der letzten 7 Kalendertage, fehlende Tage zählen
+  nicht mit
 - **BMI:** Gewicht (kg) / Größe (m)², eingeordnet nach WHO für Erwachsene
 
 ## Entwicklung
@@ -58,8 +68,6 @@ erzeugt `npm run icons` daraus alle Icons und das Favicon.
 
 ## Veröffentlichen
 
-```bash
-npm run deployGh
-```
-
-Baut die App und lädt sie in den Branch `gh-pages`.
+Jeder Push auf `master` wird nach bestandenen Prüfungen automatisch veröffentlicht (Job `deploy` in
+`.github/workflows/ci.yml`). Von Hand geht es mit `npm run deployGh`: Das baut die App und lädt sie in
+den Branch `gh-pages`.

@@ -1,8 +1,16 @@
 /** Reine Rechenfunktionen ohne Angular-Abhängigkeit. */
 
-export type Gender = 'male' | 'female';
-export type AgeGroup = '10-18' | '19-30' | '31-60' | '60+';
-export type ActivityLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export const GENDERS = ['male', 'female'] as const;
+export const AGE_GROUPS = ['10-18', '19-30', '31-60', '60+'] as const;
+export const ACTIVITY_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+export const GOALS = ['lose', 'maintain', 'gain'] as const;
+export const MACRO_PLANS = ['balanced', 'highProtein', 'lowCarb', 'perKg'] as const;
+
+export type Gender = (typeof GENDERS)[number];
+export type AgeGroup = (typeof AGE_GROUPS)[number];
+export type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
+export type Goal = (typeof GOALS)[number];
+export type MacroPlan = (typeof MACRO_PLANS)[number];
 
 /** Ruheumsatz = factor * Gewicht (kg) + base */
 const RMR_FORMULAS: Record<Gender, Record<AgeGroup, { factor: number; base: number }>> = {
@@ -34,24 +42,65 @@ export function activityFactor(gender: Gender, level: ActivityLevel): number {
   return PAL_FACTORS[gender][level];
 }
 
+/** Abweichung vom Energiebedarf in Prozent */
+export const GOAL_PERCENT: Record<Goal, number> = { lose: -15, maintain: 0, gain: 10 };
+
+export function applyGoal(totalKcal: number, goal: Goal): number {
+  return (totalKcal * (100 + GOAL_PERCENT[goal])) / 100;
+}
+
+/** Anteile an der Energie in Prozent, zusammen 100 */
+export interface MacroSplit {
+  readonly carbs: number;
+  readonly fat: number;
+  readonly protein: number;
+}
+
+export const MACRO_SPLITS: Record<Exclude<MacroPlan, 'perKg'>, MacroSplit> = {
+  balanced: { carbs: 50, fat: 30, protein: 20 },
+  highProtein: { carbs: 40, fat: 30, protein: 30 },
+  lowCarb: { carbs: 25, fat: 45, protein: 30 },
+};
+
+/** Obergrenze für Eiweiß, damit bei hohem Gewicht noch Platz für Kohlenhydrate bleibt */
+export const MAX_PROTEIN_PERCENT = 40;
+
+/** Eiweiß nach Körpergewicht, 30 % Fett, der Rest Kohlenhydrate. */
+export function splitByProtein(
+  targetKcal: number,
+  weightKg: number,
+  gramsPerKg: number,
+): { split: MacroSplit; capped: boolean } {
+  const wanted = ((weightKg * gramsPerKg * 4) / targetKcal) * 100;
+  const protein = Math.min(wanted, MAX_PROTEIN_PERCENT);
+  return {
+    split: { carbs: 70 - protein, fat: 30, protein },
+    capped: wanted > MAX_PROTEIN_PERCENT,
+  };
+}
+
 export interface Macro {
+  readonly key: keyof MacroSplit;
   readonly name: string;
   readonly percent: number;
   readonly kcal: number;
   readonly grams: number;
 }
 
-/** Ausgewogene Mischkost: 50 % Kohlenhydrate, 30 % Fett, 20 % Eiweiß. */
-const MACRO_SPLIT = [
-  { name: 'Kohlenhydrate', percent: 50, kcalPerGram: 4 },
-  { name: 'Fett', percent: 30, kcalPerGram: 9 },
-  { name: 'Eiweiß', percent: 20, kcalPerGram: 4 },
+const MACROS = [
+  { key: 'carbs', name: 'Kohlenhydrate', kcalPerGram: 4 },
+  { key: 'fat', name: 'Fett', kcalPerGram: 9 },
+  { key: 'protein', name: 'Eiweiß', kcalPerGram: 4 },
 ] as const;
 
-export function distributeMacros(totalKcal: number): Macro[] {
-  return MACRO_SPLIT.map(({ name, percent, kcalPerGram }) => {
-    const kcal = (totalKcal * percent) / 100;
-    return { name, percent, kcal, grams: kcal / kcalPerGram };
+export function distributeMacros(
+  targetKcal: number,
+  split: MacroSplit = MACRO_SPLITS.balanced,
+): Macro[] {
+  return MACROS.map(({ key, name, kcalPerGram }) => {
+    const percent = split[key];
+    const kcal = (targetKcal * percent) / 100;
+    return { key, name, percent, kcal, grams: kcal / kcalPerGram };
   });
 }
 

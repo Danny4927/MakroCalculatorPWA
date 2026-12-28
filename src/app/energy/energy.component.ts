@@ -31,6 +31,9 @@ export class EnergyComponent {
   private readonly rmrStep = viewChild.required(RmrComponent);
   private readonly palStep = viewChild.required(PalComponent);
 
+  /** Wer schon alles eingegeben hat, landet beim nächsten Besuch direkt beim Ergebnis. */
+  protected readonly initialStep = this.calculation.total() !== null ? 2 : 0;
+
   protected submitRmr(event: Event): void {
     event.preventDefault();
     if (this.rmrStep().validate()) {
@@ -54,7 +57,15 @@ export class EnergyComponent {
   }
 
   protected restart(): void {
-    this.profileService.clear('gender', 'ageGroup', 'activityLevel', 'weight');
+    this.profileService.clear(
+      'gender',
+      'ageGroup',
+      'activityLevel',
+      'weight',
+      'goal',
+      'macroPlan',
+      'proteinPerKg',
+    );
     this.rmrStep().reset();
     this.palStep().reset();
     this.stepper().reset();

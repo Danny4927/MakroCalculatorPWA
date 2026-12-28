@@ -21,7 +21,7 @@ const test = base.extend<{ consoleGuard: void }>({
   ],
 });
 
-const weight = (page: Page) => page.getByLabel('Gewicht');
+const weight = (page: Page) => page.getByRole('textbox', { name: 'Gewicht' });
 const height = (page: Page) => page.getByLabel('Größe');
 const button = (page: Page, name: string) => page.getByRole('button', { name });
 const radio = (page: Page, name: string | RegExp) => page.getByRole('radio', { name });
@@ -116,6 +116,130 @@ test.describe('Energiebedarf', () => {
   });
 });
 
+test.describe('Ziel und Makros', () => {
+  test('passt Energie und Makros an und merkt sich alles', async ({ page }) => {
+    await openResult(page);
+    await radio(page, 'Abnehmen').click();
+    await expect(page.getByText('2.756 kcal')).toBeVisible();
+    await expect(page.getByText('Energiebedarf 3.243 kcal − 15 %')).toBeVisible();
+
+    await page.getByRole('combobox', { name: 'Verteilung' }).click();
+    await page.getByRole('option', { name: 'Eiweiß nach Gewicht' }).click();
+    await page.getByLabel('Eiweiß pro kg').fill('2');
+    await expect(page.getByRole('row', { name: /Eiweiß/ })).toContainText('161 g');
+
+    await page.reload();
+    await expect(page.getByText('2.756 kcal')).toBeVisible();
+    await expect(page.getByRole('row', { name: /Eiweiß/ })).toContainText('161 g');
+  });
+
+  test('sperrt Abnehmen für Minderjährige', async ({ page }) => {
+    await page.goto('');
+    await fillStepOne(page);
+    await radio(page, '10–18').check();
+    await button(page, 'Weiter').click();
+    await radio(page, /^Leicht aktiv/).check();
+    await button(page, 'Ergebnis anzeigen').click();
+    await expect(radio(page, 'Abnehmen')).toBeDisabled();
+    await expect(page.getByText('nur mit ärztlicher Begleitung')).toBeVisible();
+  });
+});
+
+/** Einträge für die letzten Tage, der letzte ist von heute. */
+async function seedHistory(page: Page, weights: number[]): Promise<void> {
+  await page.addInitScript((values) => {
+    if (localStorage.getItem('makro.history')) {
+      return;
+    }
+    const entries = values.map((weight, index) => {
+      const date = new Date();
+      date.setHours(12);
+      date.setDate(date.getDate() - (values.length - 1 - index));
+      return { date: date.toLocaleDateString('sv-SE'), weight };
+    });
+    localStorage.setItem('makro.history', JSON.stringify(entries));
+  }, weights);
+}
+
+const falling = Array.from(
+  { length: 60 },
+  (_, index) => Math.round((82 - index * 0.05 + Math.sin(index * 2.3) * 0.6) * 10) / 10,
+);
+
+test.describe('Gewichtsverlauf', () => {
+  test('speichert ein Gewicht und nutzt es in beiden Rechnern', async ({ page }) => {
+    await page.goto('verlauf');
+    await button(page, 'Speichern').click();
+    await expect(page.getByText('Bitte gib dein Gewicht in kg an.')).toBeVisible();
+    await weight(page).fill('72,5');
+    await button(page, 'Speichern').click();
+    await expect(page.getByRole('row', { name: /72,5 kg/ })).toBeVisible();
+    await expect(weight(page)).toHaveValue('');
+    await expect(page.getByText(/^\s*Bitte/)).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByRole('row', { name: /72,5 kg/ })).toBeVisible();
+    await page.getByRole('tab', { name: 'BMI-Rechner' }).click();
+    await expect(weight(page)).toHaveValue('72,5');
+  });
+
+  test('schaltet den 7-Tage-Durchschnitt um', async ({ page }) => {
+    await seedHistory(page, [80, 80, 80, 80, 80, 80, 87]);
+    await page.goto('verlauf');
+    const current = page.getByRole('definition').first();
+    await expect(current).toHaveText('81,0 kg');
+    await page.getByRole('switch', { name: '7-Tage-Durchschnitt' }).click();
+    await expect(current).toHaveText('87,0 kg');
+  });
+
+  test('zeigt Werte im Diagramm per Tastatur und Zeiger', async ({ page }) => {
+    await seedHistory(page, [80, 81, 82]);
+    await page.goto('verlauf');
+    const chart = page.getByRole('application', { name: /Gewichtsverlauf/ });
+    await chart.focus();
+    await expect(page.locator('.tooltip')).toContainText('82,0 kg');
+    await page.keyboard.press('Home');
+    await expect(page.locator('.tooltip')).toContainText('80,0 kg');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.tooltip')).toHaveCount(0);
+    await chart.hover();
+    await expect(page.locator('.tooltip')).toContainText('81,0 kg');
+  });
+
+  test('löscht mit Rückgängig', async ({ page }) => {
+    await seedHistory(page, [80, 81]);
+    await page.goto('verlauf');
+    await page
+      .getByRole('button', { name: /^Eintrag vom/ })
+      .first()
+      .click();
+    await expect(page.getByRole('row', { name: /81,0 kg/ })).toHaveCount(0);
+    await button(page, 'Rückgängig').click();
+    await expect(page.getByRole('row', { name: /81,0 kg/ })).toBeVisible();
+  });
+
+  test('exportiert und importiert den Verlauf', async ({ page }) => {
+    await seedHistory(page, [80, 81.5]);
+    await page.goto('verlauf');
+    const download = page.waitForEvent('download');
+    await button(page, 'Als CSV exportieren').click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^gewichtsverlauf-\d{4}-\d{2}-\d{2}\.csv$/);
+    const path = await file.path();
+
+    for (let left = 2; left > 0; left--) {
+      await page
+        .getByRole('button', { name: /^Eintrag vom/ })
+        .first()
+        .click();
+    }
+    await expect(page.getByText('Trage dein Gewicht ein')).toBeVisible();
+    await page.locator('input[type=file]').setInputFiles(path);
+    await expect(page.getByText('2 Einträge importiert.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /81,5 kg/ })).toBeVisible();
+  });
+});
+
 test.describe('BMI-Rechner', () => {
   test('berechnet den BMI und ordnet ihn ein', async ({ page }) => {
     await page.goto('');
@@ -174,6 +298,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await height(page).fill('180');
     await expect(page.getByText('24,8')).toBeVisible();
     await expectAccessible(page);
+    await page.getByRole('tab', { name: 'Verlauf' }).click();
+    await expect(page.getByText('Trage dein Gewicht ein')).toBeVisible();
+    await expectAccessible(page);
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`erfüllt die axe-Regeln im Verlauf (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await seedHistory(page, falling);
+    await page.goto('verlauf');
+    await page.getByRole('application', { name: /Gewichtsverlauf/ }).focus();
+    await expect(page.locator('.tooltip')).toBeVisible();
+    await expectAccessible(page);
   });
 }
 
@@ -183,6 +321,7 @@ test('passt ohne seitliches Scrollen auf 320 px Breite', async ({ page }) => {
     page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
+  await seedHistory(page, falling);
   await openResult(page);
   expect(await overflow()).toBe(0);
   // Der Stepper schneidet Überstehendes ab, daher zusätzlich die Tabelle selbst prüfen.
@@ -194,6 +333,9 @@ test('passt ohne seitliches Scrollen auf 320 px Breite', async ({ page }) => {
   await page.getByRole('tab', { name: 'BMI-Rechner' }).click();
   await height(page).fill('180');
   await expect(page.getByText('Dein BMI')).toBeVisible();
+  expect(await overflow()).toBe(0);
+  await page.getByRole('tab', { name: 'Verlauf' }).click();
+  await expect(page.getByRole('application', { name: /Gewichtsverlauf/ })).toBeVisible();
   expect(await overflow()).toBe(0);
 });
 
