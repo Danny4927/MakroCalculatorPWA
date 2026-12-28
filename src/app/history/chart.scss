@@ -35,6 +35,8 @@
 }
 
 svg {
+  // Vor dem Messen der Breite soll das Diagramm die Seite nicht verbreitern.
+  max-width: 100%;
   display: block;
   overflow: visible;
 }

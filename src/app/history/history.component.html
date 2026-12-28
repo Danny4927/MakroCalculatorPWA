@@ -7,6 +7,11 @@
     <mat-error>{{ form.date().errors()[0]?.message }}</mat-error>
   </mat-form-field>
   <mat-form-field appearance="outline">
+    <mat-label>Uhrzeit</mat-label>
+    <input matInput type="time" [formField]="form.time" />
+    <mat-hint>optional</mat-hint>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
     <mat-label>Gewicht</mat-label>
     <input matInput inputmode="decimal" autocomplete="off" [formField]="form.weight" />
     <span matTextSuffix>kg</span>
@@ -124,17 +129,27 @@
         </tr>
       </thead>
       <tbody>
-        @for (point of rows(); track point.date) {
+        @for (point of rows(); track entryKey(point)) {
           <tr>
-            <th scope="row">{{ point.date | date: 'd. MMM y' }}</th>
+            <th scope="row">
+              {{ point.date | date: 'd. MMM y' }}
+              @if (point.time) {
+                <span class="time">{{ point.time }}</span>
+              }
+            </th>
             <td class="number">{{ point.weight | number: '1.1-2' }} kg</td>
             <td class="number">{{ point.average | number: '1.1-1' }} kg</td>
             <td class="delete">
               <button
                 mat-icon-button
                 type="button"
-                [attr.aria-label]="'Eintrag vom ' + (point.date | date: 'd. MMMM y') + ' löschen'"
-                (click)="remove(point.date)"
+                [attr.aria-label]="
+                  'Eintrag vom ' +
+                  (point.date | date: 'd. MMMM y') +
+                  (point.time ? ', ' + point.time + ' Uhr,' : '') +
+                  ' löschen'
+                "
+                (click)="remove(point)"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path

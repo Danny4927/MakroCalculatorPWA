@@ -35,10 +35,10 @@ Angular Material 3 (hell und dunkel). Unit-Tests mit Vitest, End-to-End-Tests mi
   Untergewicht gesperrt.
 - **Makronährstoffe** (Kohlenhydrate/Fett/Eiweiß): ausgewogen 50/30/20, eiweißreich 40/30/30, Low
   Carb 25/45/30 oder Eiweiß in g pro kg Körpergewicht (höchstens 40 % der Energie, 30 % Fett)
-- **7-Tage-Durchschnitt:** Mittel aller Einträge der letzten 7 Kalendertage, fehlende Tage zählen
-  nicht mit
-- **CSV-Import:** liest eigene Exporte und die der App „Renpho Health“ (Gewicht in kg). Bei mehreren
-  Messungen mit Uhrzeit am selben Tag zählt die früheste.
+- **7-Tage-Durchschnitt:** Mittel der Tagesmittel aus den letzten 7 Kalendertagen, fehlende Tage
+  zählen nicht mit
+- **CSV-Import:** liest eigene Exporte und die der App „Renpho Health“ (Gewicht in kg), auch
+  mit mehreren Messungen am Tag. Gleiches Datum und gleiche Uhrzeit (Minute) ersetzt den Eintrag.
 - **BMI:** Gewicht (kg) / Größe (m)², eingeordnet nach WHO für Erwachsene
 
 ## Entwicklung

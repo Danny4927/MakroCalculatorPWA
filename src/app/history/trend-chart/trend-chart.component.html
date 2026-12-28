@@ -41,7 +41,7 @@
       <path class="series weight" [class.muted]="showAverage()" [attr.d]="weightPath()" />
     }
     @if (showDots()) {
-      @for (point of points(); track point.date) {
+      @for (point of points(); track entryKey(point)) {
         <circle
           class="dot weight"
           [class.small]="showAverage()"
@@ -74,7 +74,7 @@
 <div aria-live="polite">
   @if (activePoint(); as point) {
     <div class="tooltip" [style.left.px]="tooltipLeft()">
-      <div>{{ point.date | date: 'EE, d. MMM y' }}</div>
+      <div>{{ point.date | date: 'EE, d. MMM y' }}{{ point.time ? ', ' + point.time : '' }}</div>
       <div>
         <span class="line weight"></span
         ><strong>{{ point.weight | number: '1.1-2' }} kg</strong> Gewicht

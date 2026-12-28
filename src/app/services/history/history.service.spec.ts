@@ -26,8 +26,25 @@ describe('HistoryService', () => {
     expect(weight()).toBe('79,5');
     history.add(january(1, 82));
     expect(weight()).toBe('79,5');
-    history.remove('2026-01-03');
+    history.remove(january(3, 79.5));
     expect(weight()).toBe('82');
+  });
+
+  it('behält mehrere Messungen am Tag und löscht sie einzeln', () => {
+    const history = TestBed.inject(HistoryService);
+    const morning = { ...january(1, 80), time: '07:30' };
+    const evening = { ...january(1, 81.2), time: '21:00' };
+    history.add(evening, morning);
+    expect(history.entries()).toEqual([morning, evening]);
+    expect(weight()).toBe('81,2');
+    history.remove(evening);
+    expect(history.entries()).toEqual([morning]);
+    expect(weight()).toBe('80');
+  });
+
+  it('behält das Gewicht, wenn nur die Uhrzeit unlesbar ist', () => {
+    localStorage.setItem(KEY, JSON.stringify([{ ...january(1, 80), time: '25:00' }]));
+    expect(TestBed.inject(HistoryService).entries()).toEqual([january(1, 80)]);
   });
 
   it('verwirft beschädigte Einträge, behält aber den Rest', () => {
