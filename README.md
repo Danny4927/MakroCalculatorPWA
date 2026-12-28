@@ -1,3 +1,5 @@
+<img src="public/assets/icons/icon-192x192.png" alt="" width="96" />
+
 # MakroCalculator
 
 Berechnet täglichen Energiebedarf, Makronährstoffe und BMI. Installierbar, offline nutzbar, ohne
@@ -47,6 +49,12 @@ npx playwright install chromium
 npm run e2e
 npx playwright show-report
 ```
+
+## Logo
+
+Das M ist ein einziger Strich, geteilt wie die Makronährstoffe: 50 % Kohlenhydrate (weiß), 30 % Fett
+(gelb), 20 % Eiweiß (hellblau). Quelle ist `public/assets/icons/logo.svg`. Nach einer Änderung
+erzeugt `npm run icons` daraus alle Icons und das Favicon.
 
 ## Veröffentlichen
 

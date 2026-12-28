@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="106 114 300 284">
+  <!-- Ein Strich als M, seiner Länge nach geteilt wie die Makronährstoffe: 50 % / 30 % / 20 %. -->
+  <g fill="none" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#7cabff" d="M374 207.8V366" />
+    <path stroke="#ffb951" d="M256 276L374 146V207.8" />
+    <path stroke="#fff" d="M138 366V146L256 276" />
+  </g>
+</svg>

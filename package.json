@@ -17,6 +17,7 @@
     "format": "prettier --write \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\"",
     "e2e": "playwright test",
+    "icons": "node scripts/icons.js",
     "buildGh": "ng build --base-href https://danny4927.github.io/MakroCalculatorPWA/",
     "deployGh": "npm run buildGh && ngh --dir=dist/macro-calculator-pwa"
   },
